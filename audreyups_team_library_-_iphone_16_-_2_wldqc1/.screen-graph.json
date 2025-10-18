@@ -1,1 +1,178 @@
-{"nodes":[{"id":"src/screens/Iphone/Iphone.tsx","label":"Iphone","routes":["/"],"type":"screen","dataModelId":"3315:14","isRoot":true},{"id":"src/screens/SignIn/SignIn.tsx","label":"SignIn","routes":["/sign-in"],"type":"screen"},{"id":"src/screens/CreateAccount/CreateAccount.tsx","label":"CreateAccount","routes":["/create-account"],"type":"screen"},{"id":"src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx","label":"VerifySchoolEmail","routes":["/verify-school-email"],"type":"screen"}],"edges":[{"id":"src/screens/Iphone/Iphone.tsx:22:25-to-src/screens/SignIn/SignIn.tsx","source":"src/screens/Iphone/Iphone.tsx","target":"src/screens/SignIn/SignIn.tsx","data":{"viaRoute":"/sign-in","trigger":{"element":"navigate(\"/sign-in\")","line":22,"endLine":22,"column":25,"endColumn":45,"sourceFile":"src/screens/Iphone/Iphone.tsx"}}},{"id":"src/screens/Iphone/Iphone.tsx:28:25-to-src/screens/CreateAccount/CreateAccount.tsx","source":"src/screens/Iphone/Iphone.tsx","target":"src/screens/CreateAccount/CreateAccount.tsx","data":{"viaRoute":"/create-account","trigger":{"element":"navigate(\"/create-account\")","line":28,"endLine":28,"column":25,"endColumn":52,"sourceFile":"src/screens/Iphone/Iphone.tsx"}}},{"id":"src/screens/SignIn/SignIn.tsx:19:25-to-src/screens/Iphone/Iphone.tsx","source":"src/screens/SignIn/SignIn.tsx","target":"src/screens/Iphone/Iphone.tsx","data":{"viaRoute":"/","trigger":{"element":"navigate(\"/\")","line":19,"endLine":19,"column":25,"endColumn":38,"sourceFile":"src/screens/SignIn/SignIn.tsx"}}},{"id":"src/screens/CreateAccount/CreateAccount.tsx:26:6-to-src/screens/CreateAccount/CreateAccount.tsx","source":"src/screens/CreateAccount/CreateAccount.tsx","target":"src/screens/CreateAccount/CreateAccount.tsx","data":{"viaRoute":"/create-account","trigger":{"element":"navigate(\"/create-account\", {\n        state: { showError: true, username, schoolEmail },\n        replace: true\n      })","line":26,"endLine":29,"column":6,"endColumn":8,"sourceFile":"src/screens/CreateAccount/CreateAccount.tsx"}}},{"id":"src/screens/CreateAccount/CreateAccount.tsx:34:4-to-src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx","source":"src/screens/CreateAccount/CreateAccount.tsx","target":"src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx","data":{"viaRoute":"/verify-school-email","trigger":{"element":"navigate(\"/verify-school-email\", {\n      state: { username, schoolEmail }\n    })","line":34,"endLine":36,"column":4,"endColumn":6,"sourceFile":"src/screens/CreateAccount/CreateAccount.tsx"}}},{"id":"src/screens/CreateAccount/CreateAccount.tsx:43:25-to-src/screens/Iphone/Iphone.tsx","source":"src/screens/CreateAccount/CreateAccount.tsx","target":"src/screens/Iphone/Iphone.tsx","data":{"viaRoute":"/","trigger":{"element":"navigate(\"/\")","line":43,"endLine":43,"column":25,"endColumn":38,"sourceFile":"src/screens/CreateAccount/CreateAccount.tsx"}}},{"id":"src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:21:25-to-src/screens/CreateAccount/CreateAccount.tsx","source":"src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx","target":"src/screens/CreateAccount/CreateAccount.tsx","data":{"viaRoute":"/create-account","trigger":{"element":"navigate(\"/create-account\")","line":21,"endLine":21,"column":25,"endColumn":52,"sourceFile":"src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"}}}]}
+{
+  "nodes": [
+    {
+      "id": "src/screens/Iphone/Iphone.tsx",
+      "label": "Iphone",
+      "routes": [
+        "/"
+      ],
+      "dataModelId": "3315:14",
+      "isRoot": true
+    },
+    {
+      "id": "src/screens/SignIn/SignIn.tsx",
+      "label": "SignIn",
+      "routes": [
+        "/sign-in"
+      ]
+    },
+    {
+      "id": "src/screens/CreateAccount/CreateAccount.tsx",
+      "label": "CreateAccount",
+      "routes": [
+        "/create-account"
+      ]
+    },
+    {
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "label": "VerifySchoolEmail",
+      "routes": [
+        "/verify-school-email"
+      ]
+    },
+    {
+      "id": "src/components/FigmaPreview.tsx",
+      "label": "FigmaPreview",
+      "routes": [
+        "/figma"
+      ]
+    },
+    {
+      "id": "src/screens/Welcome/Welcome.tsx",
+      "label": "Welcome",
+      "routes": [
+        "/welcome"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "src/screens/Iphone/Iphone.tsx:22:25-to-src/screens/SignIn/SignIn.tsx",
+      "source": "src/screens/Iphone/Iphone.tsx",
+      "target": "src/screens/SignIn/SignIn.tsx",
+      "data": {
+        "viaRoute": "/sign-in",
+        "trigger": {
+          "element": "navigate(\"/sign-in\")",
+          "line": 22,
+          "endLine": 22,
+          "column": 25,
+          "endColumn": 45,
+          "sourceFile": "src/screens/Iphone/Iphone.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/Iphone/Iphone.tsx:28:25-to-src/screens/CreateAccount/CreateAccount.tsx",
+      "source": "src/screens/Iphone/Iphone.tsx",
+      "target": "src/screens/CreateAccount/CreateAccount.tsx",
+      "data": {
+        "viaRoute": "/create-account",
+        "trigger": {
+          "element": "navigate(\"/create-account\")",
+          "line": 28,
+          "endLine": 28,
+          "column": 25,
+          "endColumn": 52,
+          "sourceFile": "src/screens/Iphone/Iphone.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/SignIn/SignIn.tsx:19:25-to-src/screens/Iphone/Iphone.tsx",
+      "source": "src/screens/SignIn/SignIn.tsx",
+      "target": "src/screens/Iphone/Iphone.tsx",
+      "data": {
+        "viaRoute": "/",
+        "trigger": {
+          "element": "navigate(\"/\")",
+          "line": 19,
+          "endLine": 19,
+          "column": 25,
+          "endColumn": 38,
+          "sourceFile": "src/screens/SignIn/SignIn.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/CreateAccount/CreateAccount.tsx:39:10-to-src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "source": "src/screens/CreateAccount/CreateAccount.tsx",
+      "target": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "data": {
+        "viaRoute": "/verify-school-email",
+        "trigger": {
+          "element": "navigate(\"/verify-school-email\", { state: { username, schoolEmail } })",
+          "line": 39,
+          "endLine": 39,
+          "column": 10,
+          "endColumn": 80,
+          "sourceFile": "src/screens/CreateAccount/CreateAccount.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/CreateAccount/CreateAccount.tsx:51:25-to-src/screens/Iphone/Iphone.tsx",
+      "source": "src/screens/CreateAccount/CreateAccount.tsx",
+      "target": "src/screens/Iphone/Iphone.tsx",
+      "data": {
+        "viaRoute": "/",
+        "trigger": {
+          "element": "navigate(\"/\")",
+          "line": 51,
+          "endLine": 51,
+          "column": 25,
+          "endColumn": 38,
+          "sourceFile": "src/screens/CreateAccount/CreateAccount.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:21:10-to-src/screens/Welcome/Welcome.tsx",
+      "source": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "target": "src/screens/Welcome/Welcome.tsx",
+      "data": {
+        "viaRoute": "/welcome",
+        "trigger": {
+          "element": "navigate('/welcome')",
+          "line": 21,
+          "endLine": 21,
+          "column": 10,
+          "endColumn": 30,
+          "sourceFile": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:33:25-to-src/screens/CreateAccount/CreateAccount.tsx",
+      "source": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "target": "src/screens/CreateAccount/CreateAccount.tsx",
+      "data": {
+        "viaRoute": "/create-account",
+        "trigger": {
+          "element": "navigate(\"/create-account\")",
+          "line": 33,
+          "endLine": 33,
+          "column": 25,
+          "endColumn": 52,
+          "sourceFile": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/Welcome/Welcome.tsx:11:25-to-src/screens/Iphone/Iphone.tsx",
+      "source": "src/screens/Welcome/Welcome.tsx",
+      "target": "src/screens/Iphone/Iphone.tsx",
+      "data": {
+        "viaRoute": "/",
+        "trigger": {
+          "element": "navigate('/')",
+          "line": 11,
+          "endLine": 11,
+          "column": 25,
+          "endColumn": 38,
+          "sourceFile": "src/screens/Welcome/Welcome.tsx"
+        }
+      }
+    }
+  ]
+}

@@ -1,17 +1,73 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 export const VerifySchoolEmail = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { username, schoolEmail } = location.state || {};
+  const { schoolEmail } = location.state || {};
   const [verificationCode, setVerificationCode] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  const apiBase = (import.meta as any).env?.VITE_API_BASE || "http://localhost:4000";
+
+  useEffect(() => {
+    // If we don't have an email in state, go back to create-account
+    if (!schoolEmail) {
+      navigate('/create-account');
+      return;
+    }
+
+    // Send code on mount
+    const send = async () => {
+      setSending(true);
+      setSendError(null);
+      try {
+        const res = await fetch(`${apiBase}/api/send-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: location.state?.username, schoolEmail: String(schoolEmail).trim() })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setSent(true);
+        } else {
+          setSendError(data.error || 'Failed to send verification code');
+        }
+      } catch (err: any) {
+        console.error('send-code network error', err);
+        setSendError('Network error while sending verification code');
+      } finally {
+        setSending(false);
+      }
+    };
+
+    send();
+  }, [schoolEmail, navigate, apiBase, location.state]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Verify code:", { username, schoolEmail, verificationCode });
-    // Handle verification logic here
+    const apiBase = (import.meta as any).env?.VITE_API_BASE || "http://localhost:4000";
+    fetch(`${apiBase}/api/verify-code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ schoolEmail, verificationCode })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.ok) {
+          navigate('/welcome');
+        } else {
+          console.error('verify-code error', data);
+          alert(data.error || 'Verification failed');
+        }
+      })
+      .catch((err) => {
+        console.error('verify-code network error', err);
+        alert('Verification failed');
+      });
   };
 
   return (
@@ -29,9 +85,46 @@ export const VerifySchoolEmail = (): JSX.Element => {
           Verify School Email
         </h1>
 
-        <p className="[font-family:'Work_Sans',Helvetica] text-white text-base mb-12 translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:300ms]">
-          We've sent a verification code to <span className="font-semibold">{schoolEmail}</span>
-        </p>
+        <div className="[font-family:'Work_Sans',Helvetica] text-white text-base mb-6 translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:300ms]">
+          <p>
+            {sending ? (
+              <span>Sending verification code to <span className="font-semibold">{schoolEmail}</span>...</span>
+            ) : sendError ? (
+              <span className="text-red-300">{sendError}</span>
+            ) : sent ? (
+              <span>We've sent a verification code to <span className="font-semibold">{schoolEmail}</span></span>
+            ) : (
+              <span>Preparing to send verification code to <span className="font-semibold">{schoolEmail}</span></span>
+            )}
+          </p>
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={async () => {
+                setSendError(null);
+                setSending(true);
+                try {
+                  const res = await fetch(`${apiBase}/api/send-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: location.state?.username, schoolEmail: String(schoolEmail).trim() })
+                  });
+                  const data = await res.json();
+                  if (data.ok) setSent(true);
+                  else setSendError(data.error || 'Failed to resend code');
+                } catch (err: any) {
+                  console.error('resend network error', err);
+                  setSendError('Network error while resending code');
+                } finally {
+                  setSending(false);
+                }
+              }}
+              className="text-white underline text-sm"
+            >
+              {sending ? 'Sending...' : 'Resend code'}
+            </button>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6 translate-y-[1rem] animate-fade-up opacity-0 [--animation-delay:400ms]">
           <div className="flex flex-col gap-2">
