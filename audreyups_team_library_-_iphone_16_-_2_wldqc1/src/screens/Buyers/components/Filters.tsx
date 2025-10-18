@@ -1,20 +1,18 @@
 import React from 'react';
 
 interface FilterProps {
-  priceRange: string;
-  postType: string;
-  onPriceChange: (price: string) => void;
-  onTypeChange: (type: string) => void;
+  filters: { price: string; type: string };
+  setFilters: (f: { price: string; type: string }) => void;
 }
 
-const Filters: React.FC<FilterProps> = ({ priceRange, postType, onPriceChange, onTypeChange }) => {
+const Filters: React.FC<FilterProps> = ({ filters, setFilters }) => {
   return (
-    <div className="flex flex-col space-y-4 mb-6">
+    <div className="flex flex-col space-y-4 mb-6 w-full">
       <div className="flex flex-col">
         <label className="text-white">Price Range:</label>
         <select
-          value={priceRange}
-          onChange={(e) => onPriceChange(e.target.value)}
+          value={filters.price}
+          onChange={(e) => setFilters({ ...filters, price: e.target.value })}
           className="p-2 rounded"
         >
           <option value="">All</option>
@@ -27,8 +25,8 @@ const Filters: React.FC<FilterProps> = ({ priceRange, postType, onPriceChange, o
       <div className="flex flex-col">
         <label className="text-white">Post Type:</label>
         <select
-          value={postType}
-          onChange={(e) => onTypeChange(e.target.value)}
+          value={filters.type}
+          onChange={(e) => setFilters({ ...filters, type: e.target.value })}
           className="p-2 rounded"
         >
           <option value="">All</option>
