@@ -95,31 +95,47 @@
       }
     },
     {
-      "id": "src/screens/CreateAccount/CreateAccount.tsx:39:10-to-src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "id": "src/screens/CreateAccount/CreateAccount.tsx:26:6-to-src/screens/CreateAccount/CreateAccount.tsx",
       "source": "src/screens/CreateAccount/CreateAccount.tsx",
-      "target": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "target": "src/screens/CreateAccount/CreateAccount.tsx",
       "data": {
-        "viaRoute": "/verify-school-email",
+        "viaRoute": "/create-account",
         "trigger": {
-          "element": "navigate(\"/verify-school-email\", { state: { username, schoolEmail } })",
-          "line": 39,
-          "endLine": 39,
-          "column": 10,
-          "endColumn": 80,
+          "element": "navigate(\"/create-account\", {\n        state: { showError: true, username, schoolEmail },\n        replace: true\n      })",
+          "line": 26,
+          "endLine": 29,
+          "column": 6,
+          "endColumn": 8,
           "sourceFile": "src/screens/CreateAccount/CreateAccount.tsx"
         }
       }
     },
     {
-      "id": "src/screens/CreateAccount/CreateAccount.tsx:51:25-to-src/screens/Iphone/Iphone.tsx",
+      "id": "src/screens/CreateAccount/CreateAccount.tsx:34:4-to-src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "source": "src/screens/CreateAccount/CreateAccount.tsx",
+      "target": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "data": {
+        "viaRoute": "/verify-school-email",
+        "trigger": {
+          "element": "navigate(\"/verify-school-email\", {\n      state: { username, schoolEmail }\n    })",
+          "line": 34,
+          "endLine": 36,
+          "column": 4,
+          "endColumn": 6,
+          "sourceFile": "src/screens/CreateAccount/CreateAccount.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/CreateAccount/CreateAccount.tsx:43:25-to-src/screens/Iphone/Iphone.tsx",
       "source": "src/screens/CreateAccount/CreateAccount.tsx",
       "target": "src/screens/Iphone/Iphone.tsx",
       "data": {
         "viaRoute": "/",
         "trigger": {
           "element": "navigate(\"/\")",
-          "line": 51,
-          "endLine": 51,
+          "line": 43,
+          "endLine": 43,
           "column": 25,
           "endColumn": 38,
           "sourceFile": "src/screens/CreateAccount/CreateAccount.tsx"
@@ -127,15 +143,31 @@
       }
     },
     {
-      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:21:10-to-src/screens/Welcome/Welcome.tsx",
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:19:6-to-src/screens/CreateAccount/CreateAccount.tsx",
+      "source": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
+      "target": "src/screens/CreateAccount/CreateAccount.tsx",
+      "data": {
+        "viaRoute": "/create-account",
+        "trigger": {
+          "element": "navigate('/create-account')",
+          "line": 19,
+          "endLine": 19,
+          "column": 6,
+          "endColumn": 33,
+          "sourceFile": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"
+        }
+      }
+    },
+    {
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:61:10-to-src/screens/Welcome/Welcome.tsx",
       "source": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
       "target": "src/screens/Welcome/Welcome.tsx",
       "data": {
         "viaRoute": "/welcome",
         "trigger": {
           "element": "navigate('/welcome')",
-          "line": 21,
-          "endLine": 21,
+          "line": 61,
+          "endLine": 61,
           "column": 10,
           "endColumn": 30,
           "sourceFile": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"
@@ -143,15 +175,15 @@
       }
     },
     {
-      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:33:25-to-src/screens/CreateAccount/CreateAccount.tsx",
+      "id": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx:77:25-to-src/screens/CreateAccount/CreateAccount.tsx",
       "source": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx",
       "target": "src/screens/CreateAccount/CreateAccount.tsx",
       "data": {
         "viaRoute": "/create-account",
         "trigger": {
           "element": "navigate(\"/create-account\")",
-          "line": 33,
-          "endLine": 33,
+          "line": 77,
+          "endLine": 77,
           "column": 25,
           "endColumn": 52,
           "sourceFile": "src/screens/VerifySchoolEmail/VerifySchoolEmail.tsx"

@@ -7,16 +7,20 @@
   "scripts": {
     "dev": "vite",
     "start:server": "node server/index.cjs",
+    "start:auth-server": "node server/authServer.js",
     "start": "concurrently \"npm:dev\" \"npm:start:server\"",
+    "start:with-auth": "concurrently \"npm:dev\" \"npm:start:server\" \"npm:start:auth-server\"",
     "build": "vite build"
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
     "body-parser": "^2.2.0",
     "clsx": "2.1.1",
     "concurrently": "^8.2.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.453.0",
     "nodemailer": "^6.9.3",
     "react": "^18.2.0",
@@ -27,6 +31,8 @@
   },
   "devDependencies": {
     "@animaapp/vite-plugin-screen-graph": "^0.1.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^24.8.1",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
