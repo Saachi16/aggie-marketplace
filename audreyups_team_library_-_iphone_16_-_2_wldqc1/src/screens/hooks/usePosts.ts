@@ -7,30 +7,49 @@ const usePosts = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [filters, setFilters] = useState<{ priceRange: [number, number]; type: string }>({
-    priceRange: [0, 1000],
+  const [filters, setFilters] = useState<{ price: string; type: string }>({
+    price: '',
     type: '',
   });
 
-  useEffect(() => {
-    const loadPosts = async () => {
-      try {
-        const fetchedPosts = await fetchPosts();
-        setPosts(fetchedPosts);
-      } catch (err) {
-        setError('Failed to fetch posts');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchPostsInner = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const fetchedPosts = await fetchPosts();
+      setPosts(fetchedPosts);
+    } catch (err) {
+      setError('Failed to fetch posts');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    loadPosts();
+  useEffect(() => {
+    fetchPostsInner();
   }, []);
+
+  const parsePriceRange = (range: string) => {
+    if (!range) return null;
+    if (range.endsWith('+')) {
+      const min = Number(range.replace('+', ''));
+      return { min, max: Number.POSITIVE_INFINITY };
+    }
+    const parts = range.split('-').map(p => Number(p));
+    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+      return { min: parts[0], max: parts[1] };
+    }
+    return null;
+  };
+
+  const priceRange = parsePriceRange(filters.price || '');
 
   const filteredPosts = posts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesPrice = post.price >= filters.priceRange[0] && post.price <= filters.priceRange[1];
     const matchesType = filters.type ? post.type === filters.type : true;
+    const matchesPrice = priceRange
+      ? post.price >= (priceRange.min ?? 0) && post.price <= (priceRange.max ?? Number.POSITIVE_INFINITY)
+      : true;
     return matchesSearch && matchesPrice && matchesType;
   });
 
@@ -40,8 +59,9 @@ const usePosts = () => {
     error,
     searchTerm,
     setSearchTerm,
-    filters,
-    setFilters,
+  filters,
+  setFilters,
+    fetchPosts: fetchPostsInner,
   };
 };
 
