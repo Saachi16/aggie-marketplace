@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface User {
   id: string;
@@ -25,8 +25,8 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-// ✅ Centralized backend URL
-const BACKEND_URL = 'https://scaling-guide-7v4x77x4q47r2xv4g-4000.app.github.dev';
+// ✅ Centralized backend URL. Use empty string in dev to enable Vite proxy (relative /api).
+const BACKEND_URL = (import.meta as any).env?.VITE_BACKEND_URL ?? '';
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);

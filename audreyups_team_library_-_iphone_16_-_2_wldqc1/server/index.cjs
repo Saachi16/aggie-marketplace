@@ -8,22 +8,43 @@ const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
-app.use(cors({
-  origin: 'https://scaling-guide-7v4x77x4q47r2xv4g-5173.app.github.dev',
-  credentials: true,
-}));
-
-app.options('*', cors({
-  origin: 'https://scaling-guide-7v4x77x4q47r2xv4g-5173.app.github.dev',
-  credentials: true,
-}));
-app.use(bodyParser.json());
 
 // Config
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_jwt_secret';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev_jwt_refresh_secret';
+// Set this in your environment in dev, e.g. FRONTEND_URL=http://localhost:5173
 const DEV_FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+// Allowlist for origins in development. Add production origin(s) via FRONTEND_URL env var.
+const ALLOWED_ORIGINS = [DEV_FRONTEND_URL, 'http://localhost:5173', 'https://expert-space-xylophone-4jw9rxxjwpv7hg96-5173.app.github.dev'];
+
+app.use(bodyParser.json());
+
+// CORS middleware: allow either known frontends or no-origin requests (non-browser clients)
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (curl, mobile apps, server-to-server)
+    if (!origin) return callback(null, true);
+    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
+    return callback(new Error('CORS policy: Origin not allowed'));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Preflight handler
+app.options('*', cors({
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
+    return callback(new Error('CORS policy: Origin not allowed'));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 
 // In-memory stores
 const users = new Map();

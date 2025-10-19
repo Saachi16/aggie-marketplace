@@ -8,6 +8,16 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), mode === "development" && screenGraphPlugin()],
   publicDir: "./static",
   base: "./",
+  server: {
+    proxy: {
+      // Proxy API calls to the backend during development to avoid CORS issues.
+      '/api': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
   css: {
     postcss: {
       plugins: [tailwind()],

@@ -58,14 +58,14 @@ export const SignIn = (): JSX.Element => {
   };
 
   return (
-    <main className="bg-[#500000] w-full min-w-[393px] min-h-[852px] flex flex-col items-center px-8 py-12">
+    <main className="relative bg-[#500000] w-full min-w-[393px] min-h-[852px] flex flex-col items-center px-8 py-12">
       <div className="w-full max-w-[340px]">
         <button
           onClick={() => navigate('/')}
-          className="mb-12 text-white hover:opacity-80 transition-opacity translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:0ms]"
           aria-label="Back to Homepage"
+          className="absolute left-[10%] top-[10%] text-white hover:opacity-80 transition-opacity w-24 h-24 flex items-center justify-center rounded-full bg-transparent"
         >
-          <ArrowLeft size={32} />
+          <ArrowLeft size={96} />
         </button>
 
         <h1 className="[font-family:'Work_Sans',Helvetica] font-bold text-white text-4xl mb-12 translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:200ms]">

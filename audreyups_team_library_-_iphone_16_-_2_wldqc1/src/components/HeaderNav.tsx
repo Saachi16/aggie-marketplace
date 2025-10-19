@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/SimpleAuthContext';
+import { Scale } from 'lucide-react';
 
 // Compact header menu: shows a white circular menu icon that reveals a dropdown for navigation
 const HeaderNav = (): JSX.Element => {
@@ -67,8 +68,9 @@ const HeaderNav = (): JSX.Element => {
           onMouseEnter={() => setOpen(true)}
           className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow"
           title="Menu"
+          style={{ transform: 'translateX(-10px)' }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="50" height="50" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{transform: 'scale(1)'}}>
             <circle cx="12" cy="5" r="1.5" fill="#500000" />
             <circle cx="12" cy="12" r="1.5" fill="#500000" />
             <circle cx="12" cy="19" r="1.5" fill="#500000" />
