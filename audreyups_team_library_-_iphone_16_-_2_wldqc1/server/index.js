@@ -56,30 +56,30 @@ app.post('/api/send-code', async (req, res) => {
 
   try {
     await trySendMail(schoolEmail, subject, text, html);
-    return res.json({ ok: true });
+    return res.json({ success: true });
   } catch (err) {
     console.error('Error sending mail', err);
-    return res.status(500).json({ ok: false, error: 'Failed to send email' });
+    return res.status(500).json({ success: false, error: 'Failed to send email' });
   }
 });
 
 app.post('/api/verify-code', (req, res) => {
   const { schoolEmail, verificationCode } = req.body || {};
-  if (!schoolEmail || !verificationCode) return res.status(400).json({ ok: false, error: 'Missing fields' });
+  if (!schoolEmail || !verificationCode) return res.status(400).json({ success: false, error: 'Missing fields' });
 
   const entry = codes.get(schoolEmail);
-  if (!entry) return res.status(400).json({ ok: false, error: 'No code found for this email' });
+  if (!entry) return res.status(400).json({ success: false, error: 'No code found for this email' });
 
   if (Date.now() > entry.expiresAt) {
     codes.delete(schoolEmail);
-    return res.status(400).json({ ok: false, error: 'Code expired' });
+    return res.status(400).json({ success: false, error: 'Code expired' });
   }
 
-  if (entry.code !== verificationCode) return res.status(400).json({ ok: false, error: 'Invalid code' });
+  if (entry.code !== verificationCode) return res.status(400).json({ success: false, error: 'Invalid code' });
 
   // success
   codes.delete(schoolEmail);
-  return res.json({ ok: true });
+  return res.json({ success: true });
 });
 
 const port = process.env.PORT || 4000;

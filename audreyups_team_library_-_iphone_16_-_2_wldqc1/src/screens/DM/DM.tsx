@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { getConversation, sendMessage, Message } from '../services/messagesService';
 
 // For demo: current user will be taken from a prompt or persisted username in localStorage
@@ -8,6 +8,7 @@ const CURRENT_USER_KEY = 'demo_current_user';
 const DM = (): JSX.Element => {
   const { seller } = useParams<{ seller: string }>();
   const other = seller || '';
+  const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState<string>(() => {
     try { return localStorage.getItem(CURRENT_USER_KEY) || ''; } catch { return ''; }
   });
@@ -49,7 +50,10 @@ const DM = (): JSX.Element => {
     <main className="bg-[#500000] w-full min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-2xl bg-white rounded p-4 flex flex-col">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-[#500000]">Chat with {other}</h2>
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate('/conversations')} className="px-3 py-1 border rounded">Back</button>
+            <h2 className="text-xl font-bold text-[#500000]">Chat with {other}</h2>
+          </div>
           <div className="flex gap-2">
             <button onClick={setUser} className="px-3 py-1 border rounded">Set Me</button>
             <div className="text-sm text-gray-600">You: {currentUser || 'not set'}</div>

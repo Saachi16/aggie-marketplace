@@ -2,75 +2,123 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const nodemailer = require('nodemailer');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 require('dotenv').config();
-
-// Import our auth utilities
-const { userDatabase } = require('../src/lib/userDatabase');
-const { generateTokenPair, verifyToken, extractTokenFromHeader, blacklistToken, isTokenBlacklisted } = require('../src/lib/jwtUtils');
-const { validatePassword, hashPassword, verifyPassword } = require('../src/lib/passwordUtils');
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
-// In-memory store for verification codes (existing functionality)
-const codes = new Map();
+// Config
+const PORT = process.env.AUTH_SERVER_PORT || 4001;
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_jwt_secret';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev_jwt_refresh_secret';
+
+// In-memory stores (simple for local/dev)
+const users = new Map(); // email -> { id, username, schoolEmail, passwordHash, isVerified, createdAt, lastLoginAt, failedLogins, lockedUntil }
+const codes = new Map(); // schoolEmail -> { code, expiresAt, username }
+const refreshTokenBlacklist = new Set();
+
+function hashPassword(password) {
+  return crypto.createHash('sha256').update(password).digest('hex');
+}
+
+function verifyPassword(password, hash) {
+  return hashPassword(password) === hash;
+}
+
+function generateTokenPair(payload) {
+  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+  const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '7d' });
+  return { accessToken, refreshToken };
+}
+
+function verifyAccessToken(token) {
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (err) {
+    return null;
+  }
+}
+
+function verifyRefreshToken(token) {
+  try {
+    return jwt.verify(token, JWT_REFRESH_SECRET);
+  } catch (err) {
+    return null;
+  }
+}
+
+async function makeTransport() {
+  if (process.env.SMTP_HOST) {
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: +(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    });
+  }
+
+  // Use ethereal for dev if no SMTP configured
+  const testAccount = await nodemailer.createTestAccount();
+  return nodemailer.createTransport({
+    host: 'smtp.ethereal.email',
+    port: 587,
+    auth: { user: testAccount.user, pass: testAccount.pass },
+  });
+}
 
 function generateCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
 async function trySendMail(to, subject, text, html) {
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-    const transporter = nodemailer.createTransporter({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-
-    return transporter.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to, subject, text, html });
-  }
-
-  console.log('--- Simulated email ---');
-  console.log('To:', to);
-  console.log('Subject:', subject);
-  console.log('Text:', text);
-  console.log('HTML:', html);
-  console.log('-----------------------');
-  return Promise.resolve();
+  if (!to) throw new Error('Missing to');
+  const transporter = await makeTransport();
+  const info = await transporter.sendMail({
+    from: process.env.SMTP_FROM || 'no-reply@example.com',
+    to,
+    subject,
+    text,
+    html,
+  });
+  const preview = nodemailer.getTestMessageUrl ? nodemailer.getTestMessageUrl(info) : undefined;
+  return { info, preview };
 }
 
-// Middleware to authenticate requests
+// Middleware to extract token
+function extractTokenFromHeader(authHeader) {
+  if (!authHeader) return null;
+  const parts = authHeader.split(' ');
+  if (parts.length === 2 && /^Bearer$/i.test(parts[0])) return parts[1];
+  return null;
+}
+
+function isTokenBlacklisted(token) {
+  return refreshTokenBlacklist.has(token);
+}
+
+function blacklistToken(token) {
+  refreshTokenBlacklist.add(token);
+}
+
+// Auth middleware
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = extractTokenFromHeader(authHeader);
-
-  if (!token) {
-    return res.status(401).json({ success: false, error: 'Access token required' });
-  }
-
-  if (isTokenBlacklisted(token)) {
-    return res.status(401).json({ success: false, error: 'Token has been revoked' });
-  }
-
-  const payload = verifyToken(token);
-  if (!payload) {
-    return res.status(401).json({ success: false, error: 'Invalid or expired token' });
-  }
-
+  if (!token) return res.status(401).json({ success: false, error: 'Access token required' });
+  const payload = verifyAccessToken(token);
+  if (!payload) return res.status(401).json({ success: false, error: 'Invalid or expired token' });
   req.user = payload;
   next();
 }
 
-// Existing email verification endpoints
+// Existing email verification endpoints (kept but returning { success })
 app.post('/api/send-code', async (req, res) => {
   const { username, schoolEmail } = req.body || {};
   if (!schoolEmail || !schoolEmail.toLowerCase().endsWith('@tamu.edu')) {
-    return res.status(400).json({ ok: false, error: 'Invalid school email' });
+    return res.status(400).json({ success: false, error: 'Invalid school email' });
   }
 
   const code = generateCode();
@@ -83,412 +131,216 @@ app.post('/api/send-code', async (req, res) => {
 
   try {
     await trySendMail(schoolEmail, subject, text, html);
-    return res.json({ ok: true });
+    return res.json({ success: true });
   } catch (err) {
     console.error('Error sending mail', err);
-    return res.status(500).json({ ok: false, error: 'Failed to send email' });
+    return res.status(500).json({ success: false, error: 'Failed to send email' });
   }
 });
 
 app.post('/api/verify-code', (req, res) => {
   const { schoolEmail, verificationCode } = req.body || {};
-  if (!schoolEmail || !verificationCode) return res.status(400).json({ ok: false, error: 'Missing fields' });
-
+  if (!schoolEmail || !verificationCode) return res.status(400).json({ success: false, error: 'Missing fields' });
   const entry = codes.get(schoolEmail);
-  if (!entry) return res.status(400).json({ ok: false, error: 'No code found for this email' });
-
+  if (!entry) return res.status(400).json({ success: false, error: 'No code found for this email' });
   if (Date.now() > entry.expiresAt) {
     codes.delete(schoolEmail);
-    return res.status(400).json({ ok: false, error: 'Code expired' });
+    return res.status(400).json({ success: false, error: 'Code expired' });
   }
-
-  if (entry.code !== verificationCode) return res.status(400).json({ ok: false, error: 'Invalid code' });
-
+  if (entry.code !== verificationCode) return res.status(400).json({ success: false, error: 'Invalid code' });
   codes.delete(schoolEmail);
-  return res.json({ ok: true });
+  return res.json({ success: true });
 });
 
-// NEW AUTHENTICATION ENDPOINTS
+// Simple user DB helpers
+const userDB = {
+  async createUser({ username, schoolEmail, password }) {
+    if (users.has(schoolEmail)) throw new Error('User already exists');
+    const id = crypto.randomUUID();
+    const passwordHash = hashPassword(password);
+    const now = new Date().toISOString();
+    const user = { id, username, schoolEmail, passwordHash, isVerified: false, createdAt: now, lastLoginAt: null, failedLogins: 0, lockedUntil: null };
+    users.set(schoolEmail, user);
+    return user;
+  },
+  async findByEmail(email) {
+    return users.get(email) || null;
+  },
+  async findByUsername(username) {
+    for (const u of users.values()) if (u.username === username) return u;
+    return null;
+  },
+  async findById(id) {
+    for (const u of users.values()) if (u.id === id) return u;
+    return null;
+  },
+  async verifyUser(email) {
+    const u = users.get(email);
+    if (!u) return false;
+    u.isVerified = true;
+    users.set(email, u);
+    return true;
+  },
+  async verifyPassword(user, password) {
+    return verifyPassword(password, user.passwordHash);
+  },
+  async updateLastLogin(id) {
+    const u = await this.findById(id);
+    if (!u) return null;
+    u.lastLoginAt = new Date().toISOString();
+    users.set(u.schoolEmail, u);
+    return u;
+  },
+  isAccountLocked(user) {
+    if (!user.lockedUntil) return false;
+    return Date.now() < user.lockedUntil;
+  },
+  async handleFailedLogin(id) {
+    const u = await this.findById(id);
+    if (!u) return;
+    u.failedLogins = (u.failedLogins || 0) + 1;
+    if (u.failedLogins >= 5) {
+      u.lockedUntil = Date.now() + 1000 * 60 * 15; // 15 minutes lock
+      u.failedLogins = 0;
+    }
+    users.set(u.schoolEmail, u);
+  },
+};
 
-// Register new user
+// Register
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { username, schoolEmail, password } = req.body;
-
-    // Validate input
-    if (!username || !schoolEmail || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Username, email, and password are required' 
-      });
-    }
-
-    // Validate email format
-    if (!schoolEmail.toLowerCase().endsWith('@tamu.edu')) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Must use a valid TAMU email address' 
-      });
-    }
-
-    // Validate password strength
-    const passwordValidation = validatePassword(password);
-    if (!passwordValidation.isValid) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Password does not meet requirements',
-        details: passwordValidation.errors
-      });
-    }
-
-    // Create user
-    const user = await userDatabase.createUser({
-      username,
-      schoolEmail,
-      password,
-    });
-
-    // Send verification email
+    const { username, schoolEmail, password } = req.body || {};
+    if (!username || !schoolEmail || !password) return res.status(400).json({ success: false, error: 'username, schoolEmail and password required' });
+    if (!schoolEmail.toLowerCase().endsWith('@tamu.edu')) return res.status(400).json({ success: false, error: 'Must use a TAMU email' });
+    // Basic password validation
+    if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ success: false, error: 'Password must be at least 8 characters' });
+    const user = await userDB.createUser({ username, schoolEmail, password });
+    // send verification code
     const code = generateCode();
-    const expiresAt = Date.now() + 1000 * 60 * 15; // 15 minutes
+    const expiresAt = Date.now() + 1000 * 60 * 15;
     codes.set(schoolEmail, { code, expiresAt, username });
-
     const subject = 'Welcome to Aggie Marketplace - Verify Your Account';
     const text = `Welcome ${username}! Your verification code is: ${code}`;
-    const html = `
-      <h2>Welcome to Aggie Marketplace!</h2>
-      <p>Hi ${username},</p>
-      <p>Your verification code is <strong>${code}</strong>. It expires in 15 minutes.</p>
-      <p>Use this code to complete your account verification.</p>
-    `;
-
-    await trySendMail(schoolEmail, subject, text, html);
-
-    res.status(201).json({ 
-      success: true, 
-      message: 'Account created successfully. Please check your email for verification code.',
-      user: {
-        id: user.id,
-        username: user.username,
-        schoolEmail: user.schoolEmail,
-        isVerified: user.isVerified,
-      }
-    });
-
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(400).json({ 
-      success: false, 
-      error: error.message || 'Registration failed' 
-    });
+    const html = `<p>Hi ${username},</p><p>Your verification code is <strong>${code}</strong></p>`;
+    try {
+      await trySendMail(schoolEmail, subject, text, html);
+    } catch (err) {
+      console.warn('Email failed to send on register:', err && err.message);
+    }
+    return res.status(201).json({ success: true, user: { id: user.id, username: user.username, schoolEmail: user.schoolEmail, isVerified: user.isVerified } });
+  } catch (err) {
+    console.error('Register error', err);
+    return res.status(400).json({ success: false, error: err.message || 'Registration failed' });
   }
 });
 
-// Complete registration with verification code
+// Complete registration
 app.post('/api/auth/complete-registration', async (req, res) => {
   try {
-    const { schoolEmail, verificationCode } = req.body;
-
-    if (!schoolEmail || !verificationCode) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Email and verification code are required' 
-      });
-    }
-
-    // Verify the code
+    const { schoolEmail, verificationCode } = req.body || {};
+    if (!schoolEmail || !verificationCode) return res.status(400).json({ success: false, error: 'schoolEmail and verificationCode required' });
     const entry = codes.get(schoolEmail);
-    if (!entry) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'No verification code found for this email' 
-      });
-    }
-
-    if (Date.now() > entry.expiresAt) {
-      codes.delete(schoolEmail);
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Verification code has expired' 
-      });
-    }
-
-    if (entry.code !== verificationCode) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Invalid verification code' 
-      });
-    }
-
-    // Mark user as verified
-    const verified = await userDatabase.verifyUser(schoolEmail);
-    if (!verified) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'User not found' 
-      });
-    }
-
-    // Clean up verification code
+    if (!entry) return res.status(400).json({ success: false, error: 'No code found' });
+    if (Date.now() > entry.expiresAt) { codes.delete(schoolEmail); return res.status(400).json({ success: false, error: 'Code expired' }); }
+    if (entry.code !== verificationCode) return res.status(400).json({ success: false, error: 'Invalid code' });
     codes.delete(schoolEmail);
-
-    res.json({ 
-      success: true, 
-      message: 'Account verified successfully' 
-    });
-
-  } catch (error) {
-    console.error('Verification error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Verification failed' 
-    });
+    const ok = await userDB.verifyUser(schoolEmail);
+    if (!ok) return res.status(404).json({ success: false, error: 'User not found' });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Complete registration error', err);
+    return res.status(500).json({ success: false, error: 'Failed' });
   }
 });
 
 // Login
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Username and password are required' 
-      });
-    }
-
-    // Find user by username or email
-    let user = await userDatabase.findByUsername(username);
-    if (!user) {
-      user = await userDatabase.findByEmail(username);
-    }
-
-    if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        error: 'Invalid credentials' 
-      });
-    }
-
-    // Check if account is locked
-    if (userDatabase.isAccountLocked(user)) {
-      return res.status(423).json({ 
-        success: false, 
-        error: 'Account is temporarily locked due to too many failed login attempts' 
-      });
-    }
-
-    // Verify password
-    const isValidPassword = await userDatabase.verifyPassword(user, password);
-    if (!isValidPassword) {
-      await userDatabase.handleFailedLogin(user.id);
-      return res.status(401).json({ 
-        success: false, 
-        error: 'Invalid credentials' 
-      });
-    }
-
-    // Check if user is verified
-    if (!user.isVerified) {
-      return res.status(403).json({ 
-        success: false, 
-        error: 'Account not verified. Please check your email for verification code.' 
-      });
-    }
-
-    // Update last login
-    await userDatabase.updateLastLogin(user.id);
-
-    // Generate tokens
-    const tokens = generateTokenPair({
-      id: user.id,
-      username: user.username,
-      schoolEmail: user.schoolEmail,
-    });
-
-    res.json({
-      success: true,
-      user: {
-        id: user.id,
-        username: user.username,
-        schoolEmail: user.schoolEmail,
-        createdAt: user.createdAt,
-        isVerified: user.isVerified,
-        lastLoginAt: new Date().toISOString(),
-      },
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-    });
-
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Login failed' 
-    });
+    const { username, password } = req.body || {};
+    if (!username || !password) return res.status(400).json({ success: false, error: 'username and password required' });
+    let user = await userDB.findByUsername(username);
+    if (!user) user = await userDB.findByEmail(username);
+    if (!user) return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    if (userDB.isAccountLocked(user)) return res.status(423).json({ success: false, error: 'Account locked' });
+    const valid = await userDB.verifyPassword(user, password);
+    if (!valid) { await userDB.handleFailedLogin(user.id); return res.status(401).json({ success: false, error: 'Invalid credentials' }); }
+    if (!user.isVerified) return res.status(403).json({ success: false, error: 'Account not verified' });
+    await userDB.updateLastLogin(user.id);
+    const tokens = generateTokenPair({ id: user.id, username: user.username, schoolEmail: user.schoolEmail });
+    return res.json({ success: true, user: { id: user.id, username: user.username, schoolEmail: user.schoolEmail, isVerified: user.isVerified }, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+  } catch (err) {
+    console.error('Login error', err);
+    return res.status(500).json({ success: false, error: 'Login failed' });
   }
+});
+
+// Refresh
+app.post('/api/auth/refresh', (req, res) => {
+  const { refreshToken } = req.body || {};
+  if (!refreshToken) return res.status(400).json({ success: false, error: 'refreshToken required' });
+  if (isTokenBlacklisted(refreshToken)) return res.status(401).json({ success: false, error: 'Token revoked' });
+  const payload = verifyRefreshToken(refreshToken);
+  if (!payload) return res.status(401).json({ success: false, error: 'Invalid refresh token' });
+  const tokens = generateTokenPair({ id: payload.id, username: payload.username, schoolEmail: payload.schoolEmail });
+  return res.json({ success: true, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
 });
 
 // Logout
-app.post('/api/auth/logout', authenticateToken, (req, res) => {
+app.post('/api/auth/logout', (req, res) => {
+  const { refreshToken } = req.body || {};
+  if (refreshToken) blacklistToken(refreshToken);
+  // also try to blacklist access token if provided in Authorization
   const authHeader = req.headers['authorization'];
-  const token = extractTokenFromHeader(authHeader);
-  
-  if (token) {
-    blacklistToken(token);
-  }
-
-  res.json({ 
-    success: true, 
-    message: 'Logged out successfully' 
-  });
+  const access = extractTokenFromHeader(authHeader);
+  if (access) blacklistToken(access);
+  return res.json({ success: true });
 });
 
-// Get current user profile
+// Me
 app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
-    const user = await userDatabase.findById(req.user.userId);
-    if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'User not found' 
-      });
-    }
-
-    res.json({
-      success: true,
-      user: {
-        id: user.id,
-        username: user.username,
-        schoolEmail: user.schoolEmail,
-        createdAt: user.createdAt,
-        isVerified: user.isVerified,
-        lastLoginAt: user.lastLoginAt,
-      },
-    });
-
-  } catch (error) {
-    console.error('Get profile error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to get user profile' 
-    });
+    const user = await userDB.findById(req.user.id || req.user.sub || req.user.userId);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    return res.json({ success: true, user: { id: user.id, username: user.username, schoolEmail: user.schoolEmail, isVerified: user.isVerified, createdAt: user.createdAt, lastLoginAt: user.lastLoginAt } });
+  } catch (err) {
+    console.error('Me error', err);
+    return res.status(500).json({ success: false, error: 'Failed' });
   }
 });
 
 // Change password
 app.post('/api/auth/change-password', authenticateToken, async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body;
-
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Current password and new password are required' 
-      });
-    }
-
-    // Validate new password
-    const passwordValidation = validatePassword(newPassword);
-    if (!passwordValidation.isValid) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'New password does not meet requirements',
-        details: passwordValidation.errors
-      });
-    }
-
-    // Get user
-    const user = await userDatabase.findById(req.user.userId);
-    if (!user) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'User not found' 
-      });
-    }
-
-    // Verify current password
-    const isValidPassword = await userDatabase.verifyPassword(user, currentPassword);
-    if (!isValidPassword) {
-      return res.status(401).json({ 
-        success: false, 
-        error: 'Current password is incorrect' 
-      });
-    }
-
-    // Update password
-    const success = await userDatabase.changePassword(user.id, newPassword);
-    if (!success) {
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Failed to update password' 
-      });
-    }
-
-    res.json({ 
-      success: true, 
-      message: 'Password updated successfully' 
-    });
-
-  } catch (error) {
-    console.error('Change password error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to change password' 
-    });
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) return res.status(400).json({ success: false, error: 'currentPassword and newPassword required' });
+    const user = await userDB.findById(req.user.id || req.user.sub || req.user.userId);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    const ok = await userDB.verifyPassword(user, currentPassword);
+    if (!ok) return res.status(401).json({ success: false, error: 'Current password incorrect' });
+    user.passwordHash = hashPassword(newPassword);
+    users.set(user.schoolEmail, user);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Change password error', err);
+    return res.status(500).json({ success: false, error: 'Failed' });
   }
 });
 
-// Refresh token
-app.post('/api/auth/refresh', (req, res) => {
+// Email helper endpoint for frontend compatibility
+app.post('/api/send-email', async (req, res) => {
+  const { to, subject, text, html } = req.body || {};
+  if (!to) return res.status(400).json({ success: false, error: 'to required' });
   try {
-    const { refreshToken } = req.body;
-
-    if (!refreshToken) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Refresh token is required' 
-      });
-    }
-
-    if (isTokenBlacklisted(refreshToken)) {
-      return res.status(401).json({ 
-        success: false, 
-        error: 'Refresh token has been revoked' 
-      });
-    }
-
-    const payload = verifyToken(refreshToken);
-    if (!payload) {
-      return res.status(401).json({ 
-        success: false, 
-        error: 'Invalid or expired refresh token' 
-      });
-    }
-
-    // Generate new access token
-    const newAccessToken = generateTokenPair({
-      id: payload.userId,
-      username: payload.username,
-      schoolEmail: payload.schoolEmail,
-    }).accessToken;
-
-    res.json({
-      success: true,
-      accessToken: newAccessToken,
-    });
-
-  } catch (error) {
-    console.error('Refresh token error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to refresh token' 
-    });
+    const result = await trySendMail(to, subject, text, html);
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    console.error('send-email error', err);
+    return res.status(500).json({ success: false, error: 'Failed to send email' });
   }
 });
 
-const port = process.env.PORT || 4000;
-app.listen(port, () => {
-  console.log(`Auth server listening on http://localhost:${port}`);
+app.listen(PORT, () => {
+  console.log(`Auth server listening on http://localhost:${PORT}`);
 });
+// end of file - server is running above

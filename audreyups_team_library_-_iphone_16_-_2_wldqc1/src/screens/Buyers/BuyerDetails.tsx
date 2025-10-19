@@ -1,4 +1,3 @@
-import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePosts from '../hooks/usePosts';
 import { Post } from '../types';
@@ -29,13 +28,23 @@ export const BuyerDetails = (): JSX.Element => {
         <p className="text-lg mb-4">{post.description}</p>
         <p className="text-xl font-semibold mb-2">Price: ${post.price}</p>
         <p className="text-md">Type: {post.type}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/buyers')}
-          className="mt-6 px-6 py-3 bg-[#500000] text-white rounded-full"
-        >
-          Back to Listings
-        </button>
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(`/dm/${encodeURIComponent(post.sellerUsername)}`)}
+            className="px-6 py-3 bg-green-600 text-white rounded-full"
+          >
+            Contact Seller
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/buyers')}
+            className="px-6 py-3 bg-[#500000] text-white rounded-full"
+          >
+            Back to Listings
+          </button>
+        </div>
       </div>
 
       <aside className="w-full md:w-80">

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
 import { Iphone } from "./screens/Iphone";
 import { SignIn } from "./screens/SignIn";
 import { CreateAccount } from "./screens/CreateAccount";
@@ -14,7 +15,7 @@ import Seller from "./screens/Seller/Seller";
 import MyListings from "./screens/Dashboard/MyListings";
 import DM from "./screens/DM/DM";
 import Conversations from "./screens/DM/Conversations";
-import FooterNav from "./components/FooterNav";
+import HeaderNav from "./components/HeaderNav";
 
 const Layout = ({ children }: { children: JSX.Element }) => {
   const location = useLocation();
@@ -22,15 +23,16 @@ const Layout = ({ children }: { children: JSX.Element }) => {
   const hideNav = excluded.includes(location.pathname);
   return (
     <>
-      {children}
-      {!hideNav && <FooterNav />}
+      {!hideNav && <HeaderNav />}
+      <div className="pt-12">{children}</div>
     </>
   );
 };
 
 createRoot(document.getElementById("app") as HTMLElement).render(
   <StrictMode>
-    <BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout><Iphone /></Layout>} />
         <Route path="/sign-in" element={<Layout><SignIn /></Layout>} />
@@ -47,6 +49,7 @@ createRoot(document.getElementById("app") as HTMLElement).render(
         <Route path="/seller/:username" element={<Layout><Seller /></Layout>} />
         <Route path="/seller" element={<Layout><Seller /></Layout>} />
       </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AuthProvider>
   </StrictMode>,
 );

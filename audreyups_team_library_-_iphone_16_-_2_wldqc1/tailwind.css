@@ -1,5 +1,6 @@
 /* stylelint-disable at-rule-no-unknown */
 /* prettier-ignore */
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -116,9 +117,7 @@
   }
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* tailwind directives already declared at top */
 
 @layer base {
   :root {
