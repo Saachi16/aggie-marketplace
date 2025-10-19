@@ -8,10 +8,10 @@ export const Welcome = (): JSX.Element => {
       <div className="w-full max-w-[340px] text-center">
         <h1 className="text-white font-bold text-4xl mb-6">Howdy! You're in!</h1>
         <button
-          onClick={() => navigate('/dashboard')}
+          onClick={() => navigate('/')}
           className="mt-6 px-6 py-3 bg-white rounded-full border border-white text-[#500000] font-bold"
         >
-          Back to Dashboard
+          Back to Homepage
         </button>
       </div>
     </main>

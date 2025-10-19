@@ -6,23 +6,10 @@ export const SignIn = (): JSX.Element => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const devBypass = ((import.meta as any).env?.VITE_DEV_BYPASS_AUTH || "").toLowerCase() === 'true';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("Sign in:", { username, password });
-
-    // TEMPORARY DEV BYPASS: short-circuit sign-in verification so any
-    // username/password will work during development. Controlled by
-    // VITE_DEV_BYPASS_AUTH. Set it to 'true' in your .env to enable.
-    // IMPORTANT: Do NOT enable this in production.
-    if (devBypass) {
-      navigate('/dashboard');
-      return;
-    }
-
-    // Normal sign-in flow (placeholder) — navigate to dashboard after submit
-    navigate('/dashboard');
   };
 
   return (
@@ -81,9 +68,6 @@ export const SignIn = (): JSX.Element => {
           >
             Sign in
           </button>
-          {devBypass && (
-            <p className="text-sm text-yellow-200 mt-3">Dev bypass active: any credentials will sign in (VITE_DEV_BYPASS_AUTH=true)</p>
-          )}
         </form>
       </div>
     </main>
