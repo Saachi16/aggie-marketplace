@@ -1,4 +1,4 @@
-import { Post } from '../types';
+import { Post } from "../types";
 
 export const MOCK_POSTS: Post[] = [
   {
@@ -9,6 +9,7 @@ export const MOCK_POSTS: Post[] = [
     sellerUsername: 'alice',
     photo: undefined,
     type: 'used',
+    category: 'Tech',
     createdAt: '2025-10-01T12:00:00Z',
   },
   {
@@ -18,6 +19,7 @@ export const MOCK_POSTS: Post[] = [
     price: 30,
     sellerUsername: 'bob',
     type: 'used',
+    category: 'Books',
     createdAt: '2025-09-28T09:30:00Z',
   },
   {
@@ -27,6 +29,7 @@ export const MOCK_POSTS: Post[] = [
     price: 12,
     sellerUsername: 'carol',
     type: 'new',
+    category: 'Aggie Gear',
     createdAt: '2025-10-10T08:00:00Z',
   },
   {
@@ -36,6 +39,7 @@ export const MOCK_POSTS: Post[] = [
     price: 200,
     sellerUsername: 'dan',
     type: 'used',
+    category: 'Dorm Essentials',
     createdAt: '2025-09-15T15:45:00Z',
   },
   {
@@ -46,10 +50,10 @@ export const MOCK_POSTS: Post[] = [
     sellerUsername: 'erin',
     photo: undefined,
     type: 'used',
+    category: 'Tech',
     createdAt: '2025-10-12T11:20:00Z',
   },
 ];
-
 export const addMockPost = (post: Post) => {
   MOCK_POSTS.unshift(post);
   try {
@@ -78,15 +82,3 @@ export const deleteMockPost = (id: string) => {
     // ignore
   }
 };
-
-// Seed localStorage with mock posts if running in a browser and no stored posts exist
-try {
-  if (typeof window !== 'undefined') {
-    const key = 'mock_posts';
-    if (!localStorage.getItem(key)) {
-      localStorage.setItem(key, JSON.stringify(MOCK_POSTS));
-    }
-  }
-} catch (e) {
-  // ignore
-}

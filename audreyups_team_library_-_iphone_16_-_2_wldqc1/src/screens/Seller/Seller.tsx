@@ -1,22 +1,23 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { addPost } from '../services/postsService';
 import { Post } from '../types';
+import { useAuth } from '../../contexts/SimpleAuthContext';
 
 const Seller = (): JSX.Element => {
-  const { username } = useParams<{ username?: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [condition, setCondition] = useState('used');
   const [price, setPrice] = useState('');
+  const [category, setCategory] = useState('Tech'); // ✅ new state
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
-  const [formUsername, setFormUsername] = useState(username || '');
 
   const handleFile = (file?: File) => {
     if (!file) return;
-    const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+    const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
     const resizeImage = (file: File, maxWidth = 1024): Promise<string> => {
       return new Promise((resolve, reject) => {
@@ -43,7 +44,6 @@ const Seller = (): JSX.Element => {
     };
 
     if (file.size > MAX_SIZE_BYTES) {
-      // Resize large images before storing
       resizeImage(file).then(setPhotoDataUrl).catch(() => alert('Failed to process image'));
     } else {
       const reader = new FileReader();
@@ -56,21 +56,23 @@ const Seller = (): JSX.Element => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const seller = username || formUsername;
-    if (!seller) {
-      alert('Please enter a seller username');
+    if (!user?.username) {
+      alert('You must be logged in to create a listing.');
       return;
     }
+
     const newPost: Post = {
       id: String(Date.now()),
       title,
       description,
       price: Number(price) || 0,
-  sellerUsername: seller,
+      sellerUsername: user.username,
       photo: photoDataUrl,
       type: condition,
+      category, // ✅ include category
       createdAt: new Date().toISOString(),
     };
+
     setSubmitting(true);
     await addPost(newPost);
     setSubmitting(false);
@@ -85,11 +87,9 @@ const Seller = (): JSX.Element => {
         </div>
         <h1 className="text-2xl font-bold text-[#500000] mb-4">Create a Listing</h1>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {!username && (
-            <input required value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="Your username" className="border p-2 rounded" />
-          )}
           <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Item name" className="border p-2 rounded" />
           <textarea required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" className="border p-2 rounded h-24" />
+
           <div className="flex gap-2">
             <select value={condition} onChange={(e) => setCondition(e.target.value)} className="border p-2 rounded">
               <option value="new">New</option>
@@ -97,6 +97,16 @@ const Seller = (): JSX.Element => {
             </select>
             <input required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" type="number" className="border p-2 rounded flex-1" />
           </div>
+
+          {/* ✅ Category Dropdown */}
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="border p-2 rounded">
+            <option value="Tech">Tech</option>
+            <option value="Books">Books</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Aggie Gear">Aggie Gear</option>
+            <option value="Dorm Essentials">Dorm Essentials</option>
+            <option value="Other">Other</option>
+          </select>
 
           <div>
             <label className="block mb-2">Photo</label>

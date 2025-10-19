@@ -1,5 +1,5 @@
 import { Post } from '../types';
-import { MOCK_POSTS, addMockPost, deleteMockPost } from './mockPosts';
+import { MOCK_POSTS, addMockPost, deleteMockPost } from './mockPosts.ts';
 
 const STORAGE_KEY = 'mock_posts';
 
@@ -20,11 +20,14 @@ export const fetchPosts = async (): Promise<Post[]> => {
 };
 
 export const addPost = async (post: Post): Promise<void> => {
-  return new Promise((resolve) => setTimeout(() => { addMockPost(post); resolve(); }, 150));
+  return new Promise((resolve) => setTimeout(() => {
+    addMockPost(post);
+    resolve();
+  }, 150));
 };
 
 export const deletePost = async (id: string): Promise<void> => {
-  return new Promise((resolve) => setTimeout(() => { 
+  return new Promise((resolve) => setTimeout(() => {
     deleteMockPost(id);
     resolve();
   }, 150));
@@ -36,6 +39,10 @@ export const filterPostsByType = (posts: Post[], type: string): Post[] => {
 
 export const filterPostsByPrice = (posts: Post[], maxPrice: number): Post[] => {
   return posts.filter(post => post.price <= maxPrice);
+};
+
+export const filterPostsByCategory = (posts: Post[], category: string): Post[] => {
+  return posts.filter(post => post.category === category);
 };
 
 export const searchPosts = (posts: Post[], query: string): Post[] => {

@@ -6,6 +6,7 @@ export interface Post {
   sellerUsername: string;
   photo?: string;
   type: string;
+  category: string; // ✅ Add this line
   createdAt: string;
 }
 

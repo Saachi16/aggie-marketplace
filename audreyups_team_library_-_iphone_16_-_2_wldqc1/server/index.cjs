@@ -38,9 +38,9 @@ function verifyPassword(password, hash) {
   return hashPassword(password) === hash;
 }
 function generateTokenPair(payload) {
-  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+  const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
   const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '7d' });
-  return { accessToken, refreshToken };
+  return { refreshToken };
 }
 function verifyAccessToken(token) {
   try { return jwt.verify(token, JWT_SECRET); } catch { return null; }

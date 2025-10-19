@@ -58,7 +58,7 @@ export const Welcome = (): JSX.Element => {
             onClick={handleLogout}
             className="w-full px-8 py-4 border-2 border-white rounded-full text-white font-bold text-xl hover:bg-white hover:text-[#500000] transition-colors"
           >
-            Logout
+            Log Out
           </button>
         </div>
 

@@ -7,9 +7,14 @@ const usePosts = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [filters, setFilters] = useState<{ price: string; type: string }>({
+  const [filters, setFilters] = useState<{
+    price: string;
+    type: string;
+    category: string; // ✅ new filter
+  }>({
     price: '',
     type: '',
+    category: '',
   });
 
   const fetchPostsInner = async () => {
@@ -47,10 +52,11 @@ const usePosts = () => {
   const filteredPosts = posts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = filters.type ? post.type === filters.type : true;
+    const matchesCategory = filters.category ? post.category === filters.category : true;
     const matchesPrice = priceRange
       ? post.price >= (priceRange.min ?? 0) && post.price <= (priceRange.max ?? Number.POSITIVE_INFINITY)
       : true;
-    return matchesSearch && matchesPrice && matchesType;
+    return matchesSearch && matchesPrice && matchesType && matchesCategory;
   });
 
   return {
@@ -59,8 +65,8 @@ const usePosts = () => {
     error,
     searchTerm,
     setSearchTerm,
-  filters,
-  setFilters,
+    filters,
+    setFilters,
     fetchPosts: fetchPostsInner,
   };
 };

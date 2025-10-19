@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchPosts, deletePost } from '../services/postsService';
 import { Post } from '../types';
+import { useAuth } from '../../contexts/SimpleAuthContext'; // ✅ import auth context
 
-// NOTE: This simple implementation uses a username prompt to determine
-// the "current user" for demo/dev purposes. In a real app you'd use
-// authentication state.
 const MyListings = (): JSX.Element => {
   const navigate = useNavigate();
+  const { user } = useAuth(); // ✅ get current user
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
-  const [username, setUsername] = useState<string>('');
 
   const load = async () => {
     setLoading(true);
@@ -29,7 +27,7 @@ const MyListings = (): JSX.Element => {
     await load();
   };
 
-  const myPosts = username ? posts.filter(p => p.sellerUsername === username) : [];
+  const myPosts = user ? posts.filter(p => p.sellerUsername === user.username) : [];
 
   return (
     <main className="bg-[#500000] w-full min-h-screen flex items-center justify-start p-8">
@@ -41,14 +39,11 @@ const MyListings = (): JSX.Element => {
           </div>
         </div>
 
-        <div className="mb-4">
-          <label className="block text-sm text-gray-600">Enter your username to view your listings</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" className="mt-2 border p-2 rounded w-full" />
-        </div>
-
         {loading && <p>Loading...</p>}
 
-        {!loading && username && myPosts.length === 0 && <p>No listings found for {username}.</p>}
+        {!loading && user && myPosts.length === 0 && (
+          <p>No listings found for <strong>{user.username}</strong>.</p>
+        )}
 
         <div className="flex flex-col gap-4">
           {myPosts.map(post => (
