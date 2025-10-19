@@ -5,7 +5,12 @@ const nodemailer = require('nodemailer');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
+
+//Fix CORS: must come before bodyParser
+app.use(cors({
+  origin: 'https://scaling-guide-7v4x77x4q47r2xv4g-5173.app.github.dev',
+  credentials: true,
+}));
 app.use(bodyParser.json());
 
 // In-memory store: { email: { code, expiresAt, username } }

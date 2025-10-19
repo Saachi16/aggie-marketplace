@@ -25,11 +25,13 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+// ✅ Centralized backend URL
+const BACKEND_URL = 'https://scaling-guide-7v4x77x4q47r2xv4g-4000.app.github.dev';
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check if user is logged in on app start
   useEffect(() => {
     checkAuth();
   }, []);
@@ -38,7 +40,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       const storedUser = localStorage.getItem('user');
       const accessToken = localStorage.getItem('accessToken');
-      
+
       if (storedUser && accessToken) {
         const userData = JSON.parse(storedUser);
         setUser(userData);
@@ -60,16 +62,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = async () => {
     try {
-      // Call logout endpoint to blacklist tokens
       const refreshToken = localStorage.getItem('refreshToken');
       const accessToken = localStorage.getItem('accessToken');
-      
+
       if (refreshToken || accessToken) {
-        await fetch('http://localhost:4001/api/auth/logout', {
+        await fetch(`${BACKEND_URL}/api/auth/logout`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(accessToken && { 'Authorization': `Bearer ${accessToken}` })
+            ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
           },
           body: JSON.stringify({ refreshToken }),
         });
@@ -77,7 +78,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
-      // Clear local storage regardless of API call success
       localStorage.removeItem('user');
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
@@ -89,26 +89,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       const refreshToken = localStorage.getItem('refreshToken');
       const accessToken = localStorage.getItem('accessToken');
-      
+
       if (!accessToken) {
         return { success: false, error: 'Not authenticated' };
       }
-      
 
-      const response = await fetch('http://localhost:4001/api/auth/delete-account', {
+      const response = await fetch(`${BACKEND_URL}/api/auth/delete-account`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ 
-          password,
-          refreshToken 
-        }),
+        body: JSON.stringify({ password, refreshToken }),
       });
 
       if (!response.ok) {
-        // Try to parse error message from response
         try {
           const errorData = await response.json();
           return { success: false, error: errorData.error || errorData.message || `Server error: ${response.status}` };
@@ -120,7 +115,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const data = await response.json();
 
       if (data.success) {
-        // Clear local storage after successful deletion
         localStorage.removeItem('user');
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
@@ -130,15 +124,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { success: false, error: data.error || 'Failed to delete account' };
       }
     } catch (error) {
-        console.error('Delete account error:', error);
-        
-        // Provide more specific error messages
-        if (error instanceof TypeError) {
-          return { success: false, error: 'Cannot connect to server. Is your backend running on port 4001?' };
-        }
-        
-        return { success: false, error: 'Network error. Please try again.' };
+      console.error('Delete account error:', error);
+      if (error instanceof TypeError) {
+        return { success: false, error: 'Cannot connect to server. Is your backend running?' };
       }
+      return { success: false, error: 'Network error. Please try again.' };
+    }
   };
 
   const value: AuthContextType = {
@@ -151,14 +142,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     deleteAccount,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Custom hook to use auth context
 export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (context === undefined) {
