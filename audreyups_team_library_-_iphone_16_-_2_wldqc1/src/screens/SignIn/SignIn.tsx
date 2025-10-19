@@ -63,9 +63,9 @@ export const SignIn = (): JSX.Element => {
         <button
           onClick={() => navigate('/')}
           aria-label="Back to Homepage"
-          className="absolute left-[10%] top-[10%] text-white hover:opacity-80 transition-opacity w-24 h-24 flex items-center justify-center rounded-full bg-transparent"
+          className="absolute left-[2.5%] top-[2.5%] text-white hover:opacity-80 transition-opacity w-24 h-24 flex items-center justify-center rounded-full bg-transparent"
         >
-          <ArrowLeft size={96} />
+          <ArrowLeft size={36} />
         </button>
 
         <h1 className="[font-family:'Work_Sans',Helvetica] font-bold text-white text-4xl mb-12 translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:200ms]">
