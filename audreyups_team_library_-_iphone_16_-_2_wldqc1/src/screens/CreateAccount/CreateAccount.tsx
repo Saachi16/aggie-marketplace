@@ -58,21 +58,46 @@ export const CreateAccount = (): JSX.Element => {
       // Register user (use relative path so Vite dev proxy or same-origin works)
       const response = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ username, schoolEmail, password }),
       });
 
-      const data = await response.json();
+      // Parse response defensively: prefer JSON, but fall back to text (HTML error pages)
+      const contentType = response.headers.get('content-type') || '';
+      let data: any = { success: false, error: 'Registration failed' };
 
-      if (data.success) {
+      if (contentType.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch (err) {
+          console.error('Failed to parse JSON response', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          data = { success: false, error: msg || 'Invalid server response' };
+        }
+      } else {
+        // Not JSON: read text (often an HTML error page). Use its text content as the error message.
+        try {
+          const text = await response.text();
+          data = { success: false, error: text || 'Registration failed' };
+        } catch (err) {
+          console.error('Failed to read non-JSON response', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          data = { success: false, error: msg || 'Registration failed' };
+        }
+      }
+
+      if (data && data.success) {
         // Use auth context to store user data
         login(data.user, data.accessToken, data.refreshToken);
-        
+
         // Redirect to welcome page
-        navigate("/welcome");
+        navigate('/welcome');
       } else {
         setShowError(true);
-        setErrorMessage(data.error || "Registration failed");
+        setErrorMessage((data && data.error) || 'Registration failed');
       }
     } catch (error) {
       console.error('Registration error:', error);

@@ -17,34 +17,64 @@ const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev_jwt_refresh_se
 const DEV_FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 // Allowlist for origins in development. Add production origin(s) via FRONTEND_URL env var.
-const ALLOWED_ORIGINS = [DEV_FRONTEND_URL, 'http://localhost:5173', 'https://expert-space-xylophone-4jw9rxxjwpv7hg96-5173.app.github.dev'];
+// Include common localhost variants (127.0.0.1, 0.0.0.0, ::1) and both http/https dev ports.
+const ALLOWED_ORIGINS = [
+  DEV_FRONTEND_URL,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://0.0.0.0:5173',
+  'http://[::1]:5173',
+  'http://localhost:5175',
+  'http://127.0.0.1:5175',
+  'http://0.0.0.0:5175',
+  'http://[::1]:5175',
+
+  // generic dev github codespaces preview host (kept for convenience)
+  'https://expert-space-xylophone-4jw9rxxjwpv7hg96-5173.app.github.dev',
+  // Observed codespaces / preview host with port 5175 (used by some previews)
+  'https://expert-space-xylophone-4jw9rxxjwpv7hg96-5175.app.github.dev',
+  // Observed codespaces / preview host with port 5174
+  'https://expert-space-xylophone-4jw9rxxjwpv7hg96-5174.app.github.dev',
+];
 
 app.use(bodyParser.json());
 
-// CORS middleware: allow either known frontends or no-origin requests (non-browser clients)
-app.use(cors({
-  origin: function (origin, callback) {
-    // Allow requests with no origin (curl, mobile apps, server-to-server)
-    if (!origin) return callback(null, true);
-    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
-    return callback(new Error('CORS policy: Origin not allowed'));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+// Optional: enable allow-any-origin behavior with environment variable.
+// WARNING: enabling this in production is unsafe. Use only for local/dev testing.
+const ENABLE_ALLOW_ALL = String(process.env.ALLOW_ALL_ORIGINS || '').toLowerCase() === 'true';
 
-// Preflight handler
-app.options('*', cors({
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
-    return callback(new Error('CORS policy: Origin not allowed'));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+if (ENABLE_ALLOW_ALL) {
+  // Reflect origin and permit credentials. This is equivalent to allowing any origin
+  // but still sends a specific Access-Control-Allow-Origin header rather than '*'.
+  app.use(cors({ origin: true, credentials: true }));
+  app.options('*', cors({ origin: true, credentials: true }));
+}
+else {
+  // CORS middleware: allow either known frontends or no-origin requests (non-browser clients)
+  app.use(cors({
+    origin: function (origin, callback) {
+      // Allow requests with no origin (curl, mobile apps, server-to-server)
+      if (!origin) return callback(null, true);
+      if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
+      return callback(new Error('CORS policy: Origin not allowed'));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }));
+
+  // Preflight handler
+  app.options('*', cors({
+    origin: function (origin, callback) {
+      if (!origin) return callback(null, true);
+      if (ALLOWED_ORIGINS.indexOf(origin) !== -1) return callback(null, true);
+      return callback(new Error('CORS policy: Origin not allowed'));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }));
+}
 
 // In-memory stores
 const users = new Map();

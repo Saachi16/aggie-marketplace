@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/SimpleAuthContext';
-import { Scale } from 'lucide-react';
 
 // Compact header menu: shows a white circular menu icon that reveals a dropdown for navigation
 const HeaderNav = (): JSX.Element => {
