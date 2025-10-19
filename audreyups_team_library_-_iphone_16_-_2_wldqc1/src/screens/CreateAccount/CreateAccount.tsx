@@ -1,39 +1,92 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useAuth } from "../../contexts/SimpleAuthContext";
 
 export const CreateAccount = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [schoolEmail, setSchoolEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showError, setShowError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (location.state?.showError) {
       setShowError(true);
       setSchoolEmail(location.state.schoolEmail || "");
       setUsername(location.state.username || "");
+      setErrorMessage(location.state.errorMessage || "");
     }
   }, [location.state]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Check if email ends with @tamu.edu
-    if (!schoolEmail.toLowerCase().endsWith("@tamu.edu")) {
-      // Reload page with error state
-      navigate("/create-account", {
-        state: { showError: true, username, schoolEmail },
-        replace: true
-      });
-      return;
-    }
+    setShowError(false);
+    setErrorMessage("");
+    setIsLoading(true);
 
-    // If valid, navigate to verify email page
-    navigate("/verify-school-email", {
-      state: { username, schoolEmail }
-    });
+    try {
+      // Check if email ends with @tamu.edu
+      if (!schoolEmail.toLowerCase().endsWith("@tamu.edu")) {
+        setShowError(true);
+        setErrorMessage("Not an Aggie? Hiss!");
+        setIsLoading(false);
+        return;
+      }
+
+      // Check if passwords match
+      if (password !== confirmPassword) {
+        setShowError(true);
+        setErrorMessage("Passwords do not match");
+        setIsLoading(false);
+        return;
+      }
+
+      // Check password length
+      if (password.length < 6) {
+        setShowError(true);
+        setErrorMessage("Password must be at least 6 characters");
+        setIsLoading(false);
+        return;
+      }
+
+      // Register user
+      const response = await fetch('http://localhost:4001/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username,
+          schoolEmail,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Use auth context to store user data
+        login(data.user, data.accessToken, data.refreshToken);
+        
+        // Redirect to welcome page
+        navigate("/welcome");
+      } else {
+        setShowError(true);
+        setErrorMessage(data.error || "Registration failed");
+      }
+    } catch (error) {
+      console.error('Registration error:', error);
+      setShowError(true);
+      setErrorMessage("Network error. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -50,6 +103,12 @@ export const CreateAccount = (): JSX.Element => {
         <h1 className="[font-family:'Work_Sans',Helvetica] font-bold text-white text-4xl mb-12 translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:200ms]">
           Create an Account
         </h1>
+
+        {showError && errorMessage && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg translate-y-[1rem] animate-fade-up opacity-0 [--animation-delay:300ms]">
+            {errorMessage}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6 translate-y-[1rem] animate-fade-up opacity-0 [--animation-delay:400ms]">
           <div className="flex flex-col gap-2">
@@ -70,19 +129,12 @@ export const CreateAccount = (): JSX.Element => {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="schoolEmail"
-                className="[font-family:'Work_Sans',Helvetica] font-semibold text-white text-lg text-left"
-              >
-                School Email
-              </label>
-              {showError && (
-                <span className="[font-family:'Work_Sans',Helvetica] text-red-400 text-sm italic">
-                  Not an Aggie? Hiss!
-                </span>
-              )}
-            </div>
+            <label
+              htmlFor="schoolEmail"
+              className="[font-family:'Work_Sans',Helvetica] font-semibold text-white text-lg text-left"
+            >
+              School Email
+            </label>
             <input
               id="schoolEmail"
               type="email"
@@ -91,15 +143,51 @@ export const CreateAccount = (): JSX.Element => {
               className={`w-full h-14 px-4 rounded-lg [font-family:'Work_Sans',Helvetica] text-base focus:outline-none focus:ring-2 ${
                 showError ? "ring-2 ring-red-400 focus:ring-red-400" : "focus:ring-white"
               }`}
+              placeholder="your-email@tamu.edu"
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="password"
+              className="[font-family:'Work_Sans',Helvetica] font-semibold text-white text-lg text-left"
+            >
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full h-14 px-4 rounded-lg [font-family:'Work_Sans',Helvetica] text-base focus:outline-none focus:ring-2 focus:ring-white"
+              required
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="confirmPassword"
+              className="[font-family:'Work_Sans',Helvetica] font-semibold text-white text-lg text-left"
+            >
+              Confirm Password
+            </label>
+            <input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full h-14 px-4 rounded-lg [font-family:'Work_Sans',Helvetica] text-base focus:outline-none focus:ring-2 focus:ring-white"
               required
             />
           </div>
 
           <button
             type="submit"
-            className="w-full h-14 bg-white rounded-full [font-family:'Work_Sans',Helvetica] font-bold text-[#500000] text-lg hover:bg-gray-100 transition-colors mt-4"
+            disabled={isLoading}
+            className="w-full h-14 bg-white rounded-full [font-family:'Work_Sans',Helvetica] font-bold text-[#500000] text-lg hover:bg-gray-100 transition-colors mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Verify School Email
+            {isLoading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
       </div>

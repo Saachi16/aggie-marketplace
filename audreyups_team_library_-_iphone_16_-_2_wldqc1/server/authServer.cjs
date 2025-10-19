@@ -213,22 +213,32 @@ app.post('/api/auth/register', async (req, res) => {
     const { username, schoolEmail, password } = req.body || {};
     if (!username || !schoolEmail || !password) return res.status(400).json({ success: false, error: 'username, schoolEmail and password required' });
     if (!schoolEmail.toLowerCase().endsWith('@tamu.edu')) return res.status(400).json({ success: false, error: 'Must use a TAMU email' });
-    // Basic password validation
-    if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ success: false, error: 'Password must be at least 8 characters' });
+    // Basic password validation - match frontend requirement
+    if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ success: false, error: 'Password must be at least 6 characters' });
+    
     const user = await userDB.createUser({ username, schoolEmail, password });
-    // send verification code
-    const code = generateCode();
-    const expiresAt = Date.now() + 1000 * 60 * 15;
-    codes.set(schoolEmail, { code, expiresAt, username });
-    const subject = 'Welcome to Aggie Marketplace - Verify Your Account';
-    const text = `Welcome ${username}! Your verification code is: ${code}`;
-    const html = `<p>Hi ${username},</p><p>Your verification code is <strong>${code}</strong></p>`;
-    try {
-      await trySendMail(schoolEmail, subject, text, html);
-    } catch (err) {
-      console.warn('Email failed to send on register:', err && err.message);
-    }
-    return res.status(201).json({ success: true, user: { id: user.id, username: user.username, schoolEmail: user.schoolEmail, isVerified: user.isVerified } });
+    
+    // Mark user as verified immediately for simplified flow
+    user.isVerified = true;
+    users.set(schoolEmail, user);
+    
+    // Generate tokens for immediate login
+    const tokens = generateTokenPair({ id: user.id, username: user.username, schoolEmail: user.schoolEmail });
+    
+    console.log(`✅ User registered: ${username} (${schoolEmail})`);
+    
+    return res.status(201).json({ 
+      success: true, 
+      user: { 
+        id: user.id, 
+        username: user.username, 
+        schoolEmail: user.schoolEmail, 
+        isVerified: user.isVerified,
+        createdAt: user.createdAt
+      },
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken
+    });
   } catch (err) {
     console.error('Register error', err);
     return res.status(400).json({ success: false, error: err.message || 'Registration failed' });
@@ -324,6 +334,35 @@ app.post('/api/auth/change-password', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error('Change password error', err);
     return res.status(500).json({ success: false, error: 'Failed' });
+  }
+});
+
+// Delete account
+app.delete('/api/auth/delete-account', authenticateToken, async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (!password) return res.status(400).json({ success: false, error: 'Password required to delete account' });
+    
+    const user = await userDB.findById(req.user.id || req.user.sub || req.user.userId);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    
+    // Verify password before deletion
+    const ok = await userDB.verifyPassword(user, password);
+    if (!ok) return res.status(401).json({ success: false, error: 'Incorrect password' });
+    
+    // Delete user from all storage
+    users.delete(user.schoolEmail);
+    
+    // Blacklist all tokens for this user
+    const refreshToken = req.body.refreshToken;
+    if (refreshToken) blacklistToken(refreshToken);
+    
+    console.log(`🗑️ Account deleted: ${user.username} (${user.schoolEmail})`);
+    
+    return res.json({ success: true, message: 'Account deleted successfully' });
+  } catch (err) {
+    console.error('Delete account error', err);
+    return res.status(500).json({ success: false, error: 'Failed to delete account' });
   }
 });
 

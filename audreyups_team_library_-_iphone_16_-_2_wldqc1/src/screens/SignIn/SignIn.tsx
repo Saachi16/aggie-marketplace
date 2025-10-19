@@ -1,26 +1,60 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-
-// TEMPORARY BYPASS: toggle this to true to allow navigation to the dashboard without real auth.
-// Remove this flag once real auth flow is wired and tested.
-const TEMP_BYPASS_AUTH = true; // <<--- CLEARLY LABELED TEMP BYPASS
+import { useAuth } from '../../contexts/SimpleAuthContext';
 
 export const SignIn = (): JSX.Element => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (TEMP_BYPASS_AUTH) {
-      // Bypass auth for testing — easy to find and remove
-      navigate('/dashboard');
-      return;
+  useEffect(() => {
+    if (location.state?.message) {
+      setErrorMessage(location.state.message);
     }
+    if (location.state?.username) {
+      setIdentifier(location.state.username);
+    }
+  }, [location.state]);
 
-    // In production, call AuthContext.login(...) here
-    // example: await auth.login({ username: identifier, password });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('http://localhost:4001/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: identifier,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Use auth context to store user data
+        login(data.user, data.accessToken, data.refreshToken);
+        
+        // Redirect to welcome page
+        navigate('/welcome');
+      } else {
+        setErrorMessage(data.error || 'Login failed');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      setErrorMessage('Network error. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -38,9 +72,9 @@ export const SignIn = (): JSX.Element => {
           Sign In
         </h1>
 
-        {TEMP_BYPASS_AUTH && (
-          <div className="mb-4 p-3 rounded bg-red-600 text-white text-sm font-semibold">
-            TEMP BYPASS ACTIVE — Signing in will navigate directly to the dashboard. Remove TEMP_BYPASS_AUTH when done.
+        {errorMessage && (
+          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg translate-y-[1rem] animate-fade-up opacity-0 [--animation-delay:300ms]">
+            {errorMessage}
           </div>
         )}
 
@@ -69,8 +103,12 @@ export const SignIn = (): JSX.Element => {
             />
           </div>
 
-          <button type="submit" className="w-full h-14 bg-white rounded-full [font-family:'Work_Sans',Helvetica] font-bold text-[#500000] text-lg hover:bg-gray-100 transition-colors mt-4">
-            Sign In
+          <button 
+            type="submit" 
+            disabled={isLoading}
+            className="w-full h-14 bg-white rounded-full [font-family:'Work_Sans',Helvetica] font-bold text-[#500000] text-lg hover:bg-gray-100 transition-colors mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? 'Signing In...' : 'Sign In'}
           </button>
 
           <button type="button" onClick={() => navigate('/create-account')} className="w-full h-14 border border-white rounded-full text-white mt-2">

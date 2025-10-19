@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/SimpleAuthContext";
 import { Iphone } from "./screens/Iphone";
 import { SignIn } from "./screens/SignIn";
 import { CreateAccount } from "./screens/CreateAccount";
@@ -19,12 +19,12 @@ import HeaderNav from "./components/HeaderNav";
 
 const Layout = ({ children }: { children: JSX.Element }) => {
   const location = useLocation();
-  const excluded = ['/', '/dashboard', '/sign-in', '/create-account', '/verify-school-email'];
+  const excluded = ['/', '/sign-in', '/create-account', '/verify-school-email'];
   const hideNav = excluded.includes(location.pathname);
   return (
     <>
       {!hideNav && <HeaderNav />}
-      <div className="pt-12">{children}</div>
+      <div className={hideNav ? '' : 'pt-12'}>{children}</div>
     </>
   );
 };
