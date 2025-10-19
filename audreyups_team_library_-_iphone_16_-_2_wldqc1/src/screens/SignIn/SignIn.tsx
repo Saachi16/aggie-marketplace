@@ -27,7 +27,7 @@ export const SignIn = (): JSX.Element => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('https://scaling-guide-7v4x77x4q47r2xv4g-4000.app.github.dev/api/auth/login', {
+      const response = await fetch('http://localhost:4000', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

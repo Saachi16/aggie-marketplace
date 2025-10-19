@@ -9,7 +9,7 @@ require('dotenv').config();
 const app = express();
 //app.use(cors());
 app.use(cors({
-  origin: 'https://scaling-guide-7v4x77x4q47r2xv4g-5173.app.github.dev',
+  origin: 'http://localhost:4000',
   credentials: true,
 }));
 app.use(bodyParser.json());

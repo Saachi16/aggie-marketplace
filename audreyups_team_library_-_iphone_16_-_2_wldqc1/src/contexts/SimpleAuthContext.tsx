@@ -26,7 +26,7 @@ interface AuthProviderProps {
 }
 
 // ✅ Centralized backend URL
-const BACKEND_URL = 'https://scaling-guide-7v4x77x4q47r2xv4g-4000.app.github.dev';
+const BACKEND_URL = 'http://localhost:4000';
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
