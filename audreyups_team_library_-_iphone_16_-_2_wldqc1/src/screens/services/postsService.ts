@@ -1,33 +1,11 @@
+import axios from 'axios';
 import { Post } from '../types';
-import { MOCK_POSTS, addMockPost, deleteMockPost } from './mockPosts';
 
-const STORAGE_KEY = 'mock_posts';
-
-const readStored = (): Post[] => {
-  try {
-    if (typeof window !== 'undefined') {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as Post[];
-    }
-  } catch (e) {
-    // ignore
-  }
-  return MOCK_POSTS;
-};
+const API_URL = 'https://api.example.com/posts'; // Replace with your actual API URL
 
 export const fetchPosts = async (): Promise<Post[]> => {
-  return new Promise((resolve) => setTimeout(() => resolve(readStored()), 150));
-};
-
-export const addPost = async (post: Post): Promise<void> => {
-  return new Promise((resolve) => setTimeout(() => { addMockPost(post); resolve(); }, 150));
-};
-
-export const deletePost = async (id: string): Promise<void> => {
-  return new Promise((resolve) => setTimeout(() => { 
-    deleteMockPost(id);
-    resolve();
-  }, 150));
+  const response = await axios.get<Post[]>(API_URL);
+  return response.data;
 };
 
 export const filterPostsByType = (posts: Post[], type: string): Post[] => {
