@@ -38,9 +38,9 @@ export const Welcome = (): JSX.Element => {
               <p className="text-lg mb-2">
                 <span className="font-semibold">Email:</span> {user.schoolEmail}
               </p>
-              <p className="text-sm opacity-80">
+              {/* <p className="text-sm opacity-80">
                 <span className="font-semibold">Member since:</span> {new Date(user.createdAt).toLocaleDateString()}
-              </p>
+              </p> */}
             </div>
           </div>
         )}

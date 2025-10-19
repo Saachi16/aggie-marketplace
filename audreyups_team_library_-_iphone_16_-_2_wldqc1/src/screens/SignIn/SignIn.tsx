@@ -27,27 +27,45 @@ export const SignIn = (): JSX.Element => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('https://scaling-guide-7v4x77x4q47r2xv4g-4000.app.github.dev/api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: {
+          'Accept': 'application/json',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          username: identifier,
-          password,
-        }),
+        body: JSON.stringify({ username: identifier, password }),
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get('content-type') || '';
+      let data: any = { success: false, error: 'Login failed' };
 
-      if (data.success) {
+      if (contentType.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch (err) {
+          console.error('Failed to parse JSON response', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          data = { success: false, error: msg || 'Invalid server response' };
+        }
+      } else {
+        try {
+          const text = await response.text();
+          data = { success: false, error: text || 'Login failed' };
+        } catch (err) {
+          console.error('Failed to read non-JSON response', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          data = { success: false, error: msg || 'Login failed' };
+        }
+      }
+
+      if (data && data.success) {
         // Use auth context to store user data
         login(data.user, data.accessToken, data.refreshToken);
-        
+
         // Redirect to welcome page
         navigate('/welcome');
       } else {
-        setErrorMessage(data.error || 'Login failed');
+        setErrorMessage((data && data.error) || 'Login failed');
       }
     } catch (error) {
       console.error('Login error:', error);

@@ -217,6 +217,36 @@ app.post('/api/auth/login', async (req, res) => {
 // Add other routes: refresh, logout, me, change-password, delete-account, send-code, verify-code, complete-registration, send-email
 // (You can paste them in exactly as they were in authServer.cjs)
 
+// Handle body-parser JSON syntax errors and respond with JSON instead of HTML
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    // body-parser JSON parse error
+    console.error('Body parse error:', err.message || err);
+    return res.status(400).json({ success: false, error: 'Invalid JSON payload' });
+  }
+  // Some versions throw a SyntaxError with status 400
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    console.error('SyntaxError parsing JSON body:', err.message);
+    return res.status(400).json({ success: false, error: 'Invalid JSON payload' });
+  }
+  return next(err);
+});
+
+// Global error handler: always return JSON for API endpoints
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  console.error('Unhandled error:', err && err.stack ? err.stack : err);
+  if (res.headersSent) return next(err);
+  const status = (err && err.status) || 500;
+  const message = (err && (err.message || err.error)) || 'Internal Server Error';
+  // If request looks like API (starts with /api), return JSON
+  if (req.originalUrl && req.originalUrl.startsWith('/api')) {
+    return res.status(status).json({ success: false, error: String(message) });
+  }
+  // Fallback for non-API routes
+  res.status(status).send(String(message));
+});
+
 app.get('/', (req, res) => res.redirect(DEV_FRONTEND_URL + req.originalUrl));
 app.listen(PORT, () => {
   console.log(`✅ Unified server running on http://localhost:${PORT}`);
