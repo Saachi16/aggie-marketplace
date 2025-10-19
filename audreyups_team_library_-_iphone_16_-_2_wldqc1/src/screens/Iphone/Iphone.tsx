@@ -1,6 +1,5 @@
-// Iphone landing page
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import olSarge from '../../assets/ol-sarge.png';
 
 export const Iphone = (): JSX.Element => {
   const navigate = useNavigate();
@@ -10,9 +9,7 @@ export const Iphone = (): JSX.Element => {
       className="bg-[#500000] w-full min-w-[393px] min-h-[852px] flex flex-col items-center justify-center gap-20 px-4"
       data-model-id="3315:14"
     >
-      <div className="translate-y-[-1rem] animate-fade-in [--animation-delay:0ms]">
-        <img src={olSarge} alt="Aggie Marketplace" className="w-[170px] h-auto bg-white rounded p-2 mx-auto" />
-      </div>
+      <div className="w-[170px] h-[211px] bg-[#d9d9d9] translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:0ms]" />
 
       <h1 className="w-[290px] [font-family:'Work_Sans',Helvetica] font-bold text-white text-5xl text-center tracking-[-0.82px] leading-[normal] translate-y-[-1rem] animate-fade-in opacity-0 [--animation-delay:200ms]">
         Aggie
